@@ -16,5 +16,14 @@ export function errorHandler(
     return;
   }
 
+  if (
+    err instanceof SyntaxError &&
+    'status' in err &&
+    (err as { status?: number }).status === 400
+  ) {
+    res.status(400).json({ error: 'Invalid JSON request body' });
+    return;
+  }
+
   res.status(500).json({ error: 'Internal server error' });
 }

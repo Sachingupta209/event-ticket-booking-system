@@ -29,7 +29,7 @@ export function createApp(options: AppOptions = {}): Express {
   });
 
   if (options.db) {
-    const jwtSecret = options.jwtSecret ?? process.env.JWT_SECRET;
+    const jwtSecret = (options.jwtSecret ?? process.env.JWT_SECRET)?.trim();
     if (!jwtSecret) {
       throw new Error('JWT_SECRET is required to enable authentication routes');
     }

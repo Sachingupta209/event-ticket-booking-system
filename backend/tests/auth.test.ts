@@ -99,6 +99,36 @@ describe('Authentication API (/api/auth)', () => {
       const emptyBody = await request(app).post('/api/auth/register').send({});
       expect(emptyBody.status).toBe(400);
       expect(emptyBody.body.error).toBeTruthy();
+
+      const arrayBody = await request(app).post('/api/auth/register').send([]);
+      expect(arrayBody.status).toBe(400);
+      expect(arrayBody.body.error).toBeTruthy();
+
+      const malformedJson = await request(app)
+        .post('/api/auth/register')
+        .set('Content-Type', 'application/json')
+        .send('{bad json');
+      expect(malformedJson.status).toBe(400);
+      expect(malformedJson.body.error).toBeTruthy();
+    });
+
+    it('rejects passwords exceeding bcrypt 72-byte limit', async () => {
+      const asciiTooLong = await request(app).post('/api/auth/register').send({
+        name: 'Long Password User',
+        email: 'longpw@example.com',
+        password: 'a'.repeat(73),
+      });
+      expect(asciiTooLong.status).toBe(400);
+      expect(asciiTooLong.body.error).toBeTruthy();
+
+      // 25 3-byte characters = 75 UTF-8 bytes (> 72 bytes even though length is 25)
+      const utf8TooLong = await request(app).post('/api/auth/register').send({
+        name: 'UTF8 Password User',
+        email: 'utf8pw@example.com',
+        password: '€'.repeat(25),
+      });
+      expect(utf8TooLong.status).toBe(400);
+      expect(utf8TooLong.body.error).toBeTruthy();
     });
 
     it('prevents users from registering as admins', async () => {
@@ -189,6 +219,29 @@ describe('Authentication API (/api/auth)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBeTruthy();
+    });
+
+    it('does not allow a >72-byte password to match a 72-byte password via bcrypt truncation', async () => {
+      const exact72 = 'a'.repeat(72);
+      const registerRes = await request(app).post('/api/auth/register').send({
+        name: 'Exact 72',
+        email: 'exact72@example.com',
+        password: exact72,
+      });
+      expect(registerRes.status).toBe(201);
+
+      const login73 = await request(app).post('/api/auth/login').send({
+        email: 'exact72@example.com',
+        password: `${exact72}z`,
+      });
+      expect(login73.status).toBe(401);
+      expect(login73.body.token).toBeUndefined();
+    });
+  });
+
+  describe('App JWT configuration', () => {
+    it('throws when auth is enabled with a blank JWT secret', () => {
+      expect(() => createApp({ db, jwtSecret: '   ' })).toThrow();
     });
   });
 });

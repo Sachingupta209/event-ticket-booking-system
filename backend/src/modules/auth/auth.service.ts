@@ -13,6 +13,12 @@ import {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BCRYPT_SALT_ROUNDS = 10;
 const MIN_PASSWORD_LENGTH = 6;
+// bcrypt silently truncates inputs beyond 72 UTF-8 bytes
+const MAX_BCRYPT_PASSWORD_BYTES = 72;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 function toPublicUser(user: UserRow): PublicUser {
   return {
@@ -49,9 +55,17 @@ export class AuthService {
     private readonly authRepository: AuthRepository,
     private readonly jwtSecret: string,
     private readonly jwtExpiresIn: jwt.SignOptions['expiresIn'] = '1d',
-  ) {}
+  ) {
+    if (!jwtSecret || jwtSecret.trim() === '') {
+      throw new Error('JWT secret is required');
+    }
+  }
 
   async register(input: RegisterInput): Promise<PublicUser> {
+    if (!isPlainObject(input)) {
+      throw new AppError('Invalid request body', 400);
+    }
+
     if (input.role !== undefined && input.role !== 'user') {
       throw new AppError('Admin registration is not allowed', 403);
     }
@@ -69,6 +83,12 @@ export class AuthService {
     if (password.length < MIN_PASSWORD_LENGTH) {
       throw new AppError(
         `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`,
+        400,
+      );
+    }
+    if (Buffer.byteLength(password, 'utf8') > MAX_BCRYPT_PASSWORD_BYTES) {
+      throw new AppError(
+        `Password must not exceed ${MAX_BCRYPT_PASSWORD_BYTES} bytes`,
         400,
       );
     }
@@ -97,11 +117,19 @@ export class AuthService {
   }
 
   async login(input: LoginInput): Promise<{ token: string; user: PublicUser }> {
+    if (!isPlainObject(input)) {
+      throw new AppError('Invalid request body', 400);
+    }
+
     const email = normalizeEmail(input.email);
     const password = typeof input.password === 'string' ? input.password : '';
 
     if (!email || !password) {
       throw new AppError('Email and password are required', 400);
+    }
+
+    if (Buffer.byteLength(password, 'utf8') > MAX_BCRYPT_PASSWORD_BYTES) {
+      throw new AppError('Invalid email or password', 401);
     }
 
     const user = this.authRepository.findByEmail(email);

@@ -8,6 +8,8 @@ export interface CreateUserRecord {
   role: UserRole;
 }
 
+const USER_COLUMNS = 'id, name, email, password_hash, role, created_at';
+
 /**
  * Encapsulates SQLite queries for user persistence.
  */
@@ -16,21 +18,13 @@ export class AuthRepository {
 
   findByEmail(email: string): UserRow | undefined {
     return this.db
-      .prepare(
-        `SELECT id, name, email, password_hash, role, created_at
-         FROM users
-         WHERE email = ?`,
-      )
+      .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE email = ?`)
       .get(email) as UserRow | undefined;
   }
 
   findById(id: number): UserRow | undefined {
     return this.db
-      .prepare(
-        `SELECT id, name, email, password_hash, role, created_at
-         FROM users
-         WHERE id = ?`,
-      )
+      .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`)
       .get(id) as UserRow | undefined;
   }
 
