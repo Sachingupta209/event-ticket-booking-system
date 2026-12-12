@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../../errors/AppError';
+import { getSqliteErrorCode } from '../../utils/sqliteErrors';
+import { isPlainObject } from '../../utils/validation';
 import { AuthRepository } from './auth.repository';
 import {
   AuthTokenPayload,
@@ -16,10 +18,6 @@ import {
   normalizeEmail,
 } from './auth.validation';
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function toPublicUser(user: UserRow): PublicUser {
   return {
     id: user.id,
@@ -28,15 +26,6 @@ function toPublicUser(user: UserRow): PublicUser {
     role: user.role,
     created_at: user.created_at,
   };
-}
-
-function isSqliteUniqueError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE'
-  );
 }
 
 /**
@@ -93,7 +82,7 @@ export class AuthService {
       });
       return toPublicUser(created);
     } catch (error) {
-      if (isSqliteUniqueError(error)) {
+      if (getSqliteErrorCode(error) === 'SQLITE_CONSTRAINT_UNIQUE') {
         throw new AppError('An account with this email already exists', 409);
       }
       throw error;

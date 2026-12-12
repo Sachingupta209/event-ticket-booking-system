@@ -1,17 +1,8 @@
 import { AppError } from '../../errors/AppError';
+import { getSqliteErrorCode } from '../../utils/sqliteErrors';
+import { isPlainObject, parsePositiveIntId } from '../../utils/validation';
 import { EventsRepository } from './events.repository';
 import { EventInput, EventRow, ValidatedEventData } from './events.types';
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function getSqliteErrorCode(error: unknown): string | undefined {
-  if (typeof error === 'object' && error !== null && 'code' in error) {
-    return (error as { code?: string }).code;
-  }
-  return undefined;
-}
 
 function requireNonEmptyString(value: unknown, fieldLabel: string): string {
   if (typeof value !== 'string' || value.trim() === '') {
@@ -52,17 +43,6 @@ function validateEventInput(input: EventInput): ValidatedEventData {
   };
 }
 
-export function parsePositiveIntId(rawId: string): number {
-  if (!/^\d+$/.test(rawId)) {
-    throw new AppError('Invalid event ID', 400);
-  }
-  const id = Number(rawId);
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new AppError('Invalid event ID', 400);
-  }
-  return id;
-}
-
 /**
  * Enforces event management business rules and delegates persistence.
  */
@@ -93,7 +73,7 @@ export class EventsService {
   }
 
   updateEvent(rawId: string, input: EventInput): EventRow {
-    const id = parsePositiveIntId(rawId);
+    const id = parsePositiveIntId(rawId, 'event ID');
     const data = validateEventInput(input);
 
     const existingEvent = this.eventsRepository.findById(id);
@@ -121,7 +101,7 @@ export class EventsService {
   }
 
   deleteEvent(rawId: string): void {
-    const id = parsePositiveIntId(rawId);
+    const id = parsePositiveIntId(rawId, 'event ID');
 
     const existingEvent = this.eventsRepository.findById(id);
     if (!existingEvent) {
