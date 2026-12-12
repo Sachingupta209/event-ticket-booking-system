@@ -9,3 +9,123 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+.admin-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  --label-2: "Code";
+  --label-3: "Category";
+  --label-4: "Venue";
+  --label-5: "Date & Time";
+  --label-6: "Price";
+  --label-7: "Seats";
+  --label-8: "Actions";
+}
+
+.admin-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.admin-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: white;
+}
+
+@container (width < 720px) {
+  .admin-table,
+  .admin-table thead,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table th,
+  .admin-table td {
+    display: block;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tbody tr {
+    margin-block-end: 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    background: white;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .admin-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: #f8fafc;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    margin-block-end: 0.5rem;
+  }
+
+  .admin-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.375rem 0.25rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .admin-table tbody td:last-child {
+    border-bottom: none;
+    padding-top: 0.625rem;
+  }
+
+  .admin-table td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .admin-table td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .admin-table td:nth-child(4)::before {
+    content: var(--label-4) ": ";
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .admin-table td:nth-child(5)::before {
+    content: var(--label-5) ": ";
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .admin-table td:nth-child(6)::before {
+    content: var(--label-6) ": ";
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .admin-table td:nth-child(7)::before {
+    content: var(--label-7) ": ";
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .admin-table td:nth-child(8)::before {
+    content: var(--label-8) ": ";
+    font-weight: 600;
+    color: #475569;
+  }
+}

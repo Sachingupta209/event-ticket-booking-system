@@ -61,3 +61,17 @@ export interface MyBookingsResponse {
 export interface CancelBookingResponse {
   booking: BookingRecord;
 }
+
+export interface EventMutationPayload {
+  event_code: string;
+  name: string;
+  venue: string;
+  category: string;
+  date_time: string;
+  ticket_price: number;
+  seats_available: number;
+}
+
+export interface EventResponse {
+  event: EventItem;
+}

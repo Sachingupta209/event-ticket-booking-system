@@ -1,5 +1,7 @@
 import {
   BookEventResponse,
+  EventMutationPayload,
+  EventResponse,
   EventSearchFilters,
   EventsListResponse,
 } from '../types/event';
@@ -64,5 +66,50 @@ export function bookEventTickets(
     method: 'POST',
     token,
     body: { tickets },
+  });
+}
+
+export function createAdminEvent(
+  token: string,
+  payload: EventMutationPayload,
+): Promise<EventResponse> {
+  return apiFetch<EventResponse>('/api/events', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateAdminEvent(
+  token: string,
+  eventId: number,
+  payload: EventMutationPayload,
+): Promise<EventResponse> {
+  return apiFetch<EventResponse>(`/api/events/${eventId}`, {
+    method: 'PUT',
+    token,
+    body: payload,
+  });
+}
+
+export function deleteAdminEvent(
+  token: string,
+  eventId: number,
+): Promise<{ message: string }> {
+  return apiFetch<{ message: string }>(`/api/events/${eventId}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export function addAdminEventSeats(
+  token: string,
+  eventId: number,
+  seats: number,
+): Promise<EventResponse> {
+  return apiFetch<EventResponse>(`/api/events/${eventId}/add-seats`, {
+    method: 'POST',
+    token,
+    body: { seats },
   });
 }

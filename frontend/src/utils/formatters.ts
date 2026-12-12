@@ -89,3 +89,39 @@ export function isEventInPast(utcIso: string): boolean {
   }
   return parsed.getTime() <= Date.now();
 }
+
+export function paiseToRupeesInput(paise: number): string {
+  return (paise / 100).toFixed(2);
+}
+
+/**
+ * Converts a UTC ISO timestamp to local YYYY-MM-DDTHH:mm for <input type="datetime-local">.
+ */
+export function utcIsoToLocalDateTimeInput(utcIso: string): string {
+  const parsed = new Date(utcIso);
+  if (Number.isNaN(parsed.getTime())) {
+    return '';
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const year = parsed.getFullYear();
+  const month = pad(parsed.getMonth() + 1);
+  const day = pad(parsed.getDate());
+  const hours = pad(parsed.getHours());
+  const minutes = pad(parsed.getMinutes());
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+/**
+ * Converts a local datetime-local input value into a UTC ISO-8601 string.
+ */
+export function localDateTimeInputToUtcIso(localValue: string): string | null {
+  const trimmed = localValue.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return null;
+  }
+  return parsed.toISOString();
+}
