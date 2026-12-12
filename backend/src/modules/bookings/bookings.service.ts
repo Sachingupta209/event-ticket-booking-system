@@ -2,7 +2,12 @@ import { AppError } from '../../errors/AppError';
 import { isPlainObject, parsePositiveIntId } from '../../utils/validation';
 import { EventRow } from '../events/events.types';
 import { BookingsRepository } from './bookings.repository';
-import { AddSeatsInput, BookingRow, BookTicketsInput } from './bookings.types';
+import {
+  AddSeatsInput,
+  BookingRow,
+  BookingWithEvent,
+  BookTicketsInput,
+} from './bookings.types';
 
 function requirePositiveWholeNumber(value: unknown, fieldLabel: string): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
@@ -68,5 +73,36 @@ export class BookingsService {
     }
 
     return outcome.event;
+  }
+
+  getMyBookings(userId: number): BookingWithEvent[] {
+    return this.bookingsRepository.findByUserIdWithEvent(userId);
+  }
+
+  cancelBooking(userId: number, rawBookingId: string): BookingRow {
+    const bookingId = parsePositiveIntId(rawBookingId, 'booking ID');
+    const nowUtcIso = new Date().toISOString();
+
+    const outcome = this.bookingsRepository.cancelBookingAtomic(
+      bookingId,
+      userId,
+      nowUtcIso,
+    );
+
+    switch (outcome.status) {
+      case 'BOOKING_NOT_FOUND':
+        throw new AppError('Booking not found', 404);
+      case 'FORBIDDEN':
+        throw new AppError('You are not allowed to cancel this booking', 403);
+      case 'ALREADY_CANCELLED':
+        throw new AppError('Booking has already been cancelled', 409);
+      case 'EVENT_ALREADY_STARTED':
+        throw new AppError(
+          'Cannot cancel a booking after the event has started',
+          409,
+        );
+      case 'OK':
+        return outcome.booking;
+    }
   }
 }

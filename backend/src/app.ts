@@ -10,7 +10,10 @@ import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
 import { BookingsController } from './modules/bookings/bookings.controller';
 import { BookingsRepository } from './modules/bookings/bookings.repository';
-import { createEventBookingsRouter } from './modules/bookings/bookings.routes';
+import {
+  createBookingsRouter,
+  createEventBookingsRouter,
+} from './modules/bookings/bookings.routes';
 import { BookingsService } from './modules/bookings/bookings.service';
 import { EventsController } from './modules/events/events.controller';
 import { EventsRepository } from './modules/events/events.repository';
@@ -64,6 +67,10 @@ export function createApp(options: AppOptions = {}): Express {
     app.use(
       '/api/events',
       createEventBookingsRouter(bookingsController, authenticate),
+    );
+    app.use(
+      '/api/bookings',
+      createBookingsRouter(bookingsController, authenticate),
     );
   }
 

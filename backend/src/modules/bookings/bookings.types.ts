@@ -31,3 +31,24 @@ export type BookTicketsOutcome =
 export type AddSeatsOutcome =
   | { status: 'EVENT_NOT_FOUND' }
   | { status: 'OK'; event: EventRow };
+
+export interface BookingEventSummary {
+  id: number;
+  event_code: string;
+  name: string;
+  venue: string;
+  category: string;
+  date_time: string;
+  ticket_price: number;
+}
+
+export interface BookingWithEvent extends BookingRow {
+  event: BookingEventSummary;
+}
+
+export type CancelBookingOutcome =
+  | { status: 'BOOKING_NOT_FOUND' }
+  | { status: 'FORBIDDEN' }
+  | { status: 'ALREADY_CANCELLED' }
+  | { status: 'EVENT_ALREADY_STARTED' }
+  | { status: 'OK'; booking: BookingRow };

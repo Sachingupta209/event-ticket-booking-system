@@ -18,3 +18,20 @@ export function createEventBookingsRouter(
 
   return router;
 }
+
+/**
+ * Defines user booking history and cancellation endpoints under /api/bookings.
+ */
+export function createBookingsRouter(
+  bookingsController: BookingsController,
+  authenticate: RequestHandler,
+): Router {
+  const router = Router();
+
+  router.use(authenticate);
+
+  router.get('/me', bookingsController.getMyBookings);
+  router.post('/:id/cancel', bookingsController.cancel);
+
+  return router;
+}

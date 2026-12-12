@@ -3,7 +3,10 @@ import { EventRow } from '../events/events.types';
 import {
   AddSeatsOutcome,
   BookingRow,
+  BookingStatus,
+  BookingWithEvent,
   BookTicketsOutcome,
+  CancelBookingOutcome,
 } from './bookings.types';
 
 const BOOKING_COLUMNS = `
@@ -146,6 +149,146 @@ export class BookingsRepository {
       }
 
       return { status: 'OK', event };
+    });
+
+    return runTransaction.immediate();
+  }
+
+  findByUserIdWithEvent(userId: number): BookingWithEvent[] {
+    const rows = this.db
+      .prepare(
+        `SELECT
+           b.id,
+           b.user_id,
+           b.event_id,
+           b.tickets,
+           b.total_price,
+           b.status,
+           b.booked_at,
+           b.cancelled_at,
+           e.event_code AS event_code,
+           e.name AS event_name,
+           e.venue AS event_venue,
+           e.category AS event_category,
+           e.date_time AS event_date_time,
+           e.ticket_price AS event_ticket_price
+         FROM bookings b
+         INNER JOIN events e ON e.id = b.event_id
+         WHERE b.user_id = ?
+         ORDER BY b.booked_at DESC, b.id DESC`,
+      )
+      .all(userId) as Array<{
+      id: number;
+      user_id: number;
+      event_id: number;
+      tickets: number;
+      total_price: number;
+      status: BookingStatus;
+      booked_at: string;
+      cancelled_at: string | null;
+      event_code: string;
+      event_name: string;
+      event_venue: string;
+      event_category: string;
+      event_date_time: string;
+      event_ticket_price: number;
+    }>;
+
+    return rows.map((row) => ({
+      id: row.id,
+      user_id: row.user_id,
+      event_id: row.event_id,
+      tickets: row.tickets,
+      total_price: row.total_price,
+      status: row.status,
+      booked_at: row.booked_at,
+      cancelled_at: row.cancelled_at,
+      event: {
+        id: row.event_id,
+        event_code: row.event_code,
+        name: row.event_name,
+        venue: row.event_venue,
+        category: row.event_category,
+        date_time: row.event_date_time,
+        ticket_price: row.event_ticket_price,
+      },
+    }));
+  }
+
+  cancelBookingAtomic(
+    bookingId: number,
+    userId: number,
+    nowUtcIso: string,
+  ): CancelBookingOutcome {
+    const runTransaction = this.db.transaction((): CancelBookingOutcome => {
+      const row = this.db
+        .prepare(
+          `SELECT
+             b.id,
+             b.user_id,
+             b.event_id,
+             b.tickets,
+             b.status,
+             e.date_time AS event_date_time
+           FROM bookings b
+           INNER JOIN events e ON e.id = b.event_id
+           WHERE b.id = ?`,
+        )
+        .get(bookingId) as
+        | {
+            id: number;
+            user_id: number;
+            event_id: number;
+            tickets: number;
+            status: BookingStatus;
+            event_date_time: string;
+          }
+        | undefined;
+
+      if (!row) {
+        return { status: 'BOOKING_NOT_FOUND' };
+      }
+
+      if (row.user_id !== userId) {
+        return { status: 'FORBIDDEN' };
+      }
+
+      if (row.status === 'cancelled') {
+        return { status: 'ALREADY_CANCELLED' };
+      }
+
+      if (row.event_date_time <= nowUtcIso) {
+        return { status: 'EVENT_ALREADY_STARTED' };
+      }
+
+      const updateBooking = this.db
+        .prepare(
+          `UPDATE bookings
+           SET status = 'cancelled',
+               cancelled_at = ?
+           WHERE id = ? AND status = 'confirmed'`,
+        )
+        .run(nowUtcIso, bookingId);
+
+      if (updateBooking.changes !== 1) {
+        return { status: 'ALREADY_CANCELLED' };
+      }
+
+      this.db
+        .prepare(
+          `UPDATE events
+           SET seats_available = seats_available + ?,
+               updated_at = datetime('now')
+           WHERE id = ?`,
+        )
+        .run(row.tickets, row.event_id);
+
+      const updated = this.findBookingById(bookingId);
+      if (!updated) {
+        throw new Error('Failed to retrieve cancelled booking');
+      }
+
+      return { status: 'OK', booking: updated };
     });
 
     return runTransaction.immediate();
