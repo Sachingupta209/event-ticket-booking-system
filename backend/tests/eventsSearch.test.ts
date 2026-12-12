@@ -22,6 +22,7 @@ describe('Event Search and Filtering API (GET /api/events/search)', () => {
   let tempDir: string;
   let db: Database.Database;
   let app: ReturnType<typeof createApp>;
+  let adminToken: string;
   let userToken: string;
 
   beforeEach(async () => {
@@ -39,7 +40,7 @@ describe('Event Search and Filtering API (GET /api/events/search)', () => {
       email: 'admin@example.com',
       password: 'AdminPassword123!',
     });
-    const adminToken = adminLogin.body.token;
+    adminToken = adminLogin.body.token;
 
     await request(app).post('/api/auth/register').send({
       name: 'Search User',
@@ -175,6 +176,44 @@ describe('Event Search and Filtering API (GET /api/events/search)', () => {
     expect(
       response.body.events.map((e: { event_code: string }) => e.event_code),
     ).toEqual(['EVT-CRICKET', 'EVT-TECH']);
+  });
+
+  it('includes events occurring later on a date-only endDate (YYYY-MM-DD in UTC)', async () => {
+    await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        event_code: 'EVT-SAME-DAY',
+        name: 'Evening Gala',
+        venue: 'City Hall',
+        category: 'theatre',
+        date_time: '2027-06-15T18:30:00.000Z',
+        ticket_price: 45000,
+        seats_available: 40,
+      });
+
+    await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        event_code: 'EVT-NEXT-DAY',
+        name: 'Morning Expo',
+        venue: 'City Hall',
+        category: 'conference',
+        date_time: '2027-06-16T01:00:00.000Z',
+        ticket_price: 45000,
+        seats_available: 40,
+      });
+
+    const response = await request(app)
+      .get('/api/events/search')
+      .query({ startDate: '2027-06-15', endDate: '2027-06-15' })
+      .set('Authorization', `Bearer ${userToken}`);
+
+    expect(response.status).toBe(200);
+    expect(
+      response.body.events.map((e: { event_code: string }) => e.event_code),
+    ).toEqual(['EVT-SAME-DAY']);
   });
 
   it('filters events by price range in integer paise (minPrice and maxPrice)', async () => {

@@ -127,7 +127,9 @@ describe('Ticket Booking and Seat Management APIs', () => {
         status: 'confirmed',
       });
       expect(response.body.booking.id).toBeTypeOf('number');
-      expect(response.body.booking.booked_at).toBeTypeOf('string');
+      expect(response.body.booking.booked_at).toMatch(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+      );
 
       const eventRow = db
         .prepare('SELECT seats_available FROM events WHERE id = ?')
