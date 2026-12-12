@@ -8,6 +8,10 @@ import { AuthController } from './modules/auth/auth.controller';
 import { AuthRepository } from './modules/auth/auth.repository';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { BookingsController } from './modules/bookings/bookings.controller';
+import { BookingsRepository } from './modules/bookings/bookings.repository';
+import { createEventBookingsRouter } from './modules/bookings/bookings.routes';
+import { BookingsService } from './modules/bookings/bookings.service';
 import { EventsController } from './modules/events/events.controller';
 import { EventsRepository } from './modules/events/events.repository';
 import { createEventsRouter } from './modules/events/events.routes';
@@ -53,6 +57,14 @@ export function createApp(options: AppOptions = {}): Express {
     const eventsService = new EventsService(eventsRepository);
     const eventsController = new EventsController(eventsService);
     app.use('/api/events', createEventsRouter(eventsController, authenticate));
+
+    const bookingsRepository = new BookingsRepository(options.db);
+    const bookingsService = new BookingsService(bookingsRepository);
+    const bookingsController = new BookingsController(bookingsService);
+    app.use(
+      '/api/events',
+      createEventBookingsRouter(bookingsController, authenticate),
+    );
   }
 
   app.use(errorHandler);
