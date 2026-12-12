@@ -69,7 +69,8 @@ export interface EventMutationPayload {
   category: string;
   date_time: string;
   ticket_price: number;
-  seats_available: number;
+  seats_available?: number;
+  expected_seats_available?: number;
 }
 
 export interface EventResponse {

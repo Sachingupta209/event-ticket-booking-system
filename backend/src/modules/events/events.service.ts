@@ -8,6 +8,7 @@ import {
   EventSearchCriteria,
   EventSearchQuery,
   ValidatedEventData,
+  ValidatedEventUpdateData,
 } from './events.types';
 
 function requireNonEmptyString(value: unknown, fieldLabel: string): string {
@@ -33,7 +34,7 @@ function parseUtcIsoDate(value: unknown): string {
   return parsed.toISOString();
 }
 
-function validateEventInput(input: EventInput): ValidatedEventData {
+function validateEventMetadata(input: EventInput) {
   if (!isPlainObject(input)) {
     throw new AppError('Invalid request body', 400);
   }
@@ -45,7 +46,38 @@ function validateEventInput(input: EventInput): ValidatedEventData {
     category: requireNonEmptyString(input.category, 'Category').toLowerCase(),
     date_time: parseUtcIsoDate(input.date_time),
     ticket_price: requireNonNegativeInteger(input.ticket_price, 'Ticket price'),
-    seats_available: requireNonNegativeInteger(input.seats_available, 'Seats available'),
+  };
+}
+
+function validateCreateEventInput(input: EventInput): ValidatedEventData {
+  const metadata = validateEventMetadata(input);
+  return {
+    ...metadata,
+    seats_available: requireNonNegativeInteger(
+      input.seats_available,
+      'Seats available',
+    ),
+  };
+}
+
+function validateUpdateEventInput(input: EventInput): ValidatedEventUpdateData {
+  const metadata = validateEventMetadata(input);
+  const seats_available =
+    input.seats_available !== undefined
+      ? requireNonNegativeInteger(input.seats_available, 'Seats available')
+      : undefined;
+  const expected_seats_available =
+    input.expected_seats_available !== undefined
+      ? requireNonNegativeInteger(
+          input.expected_seats_available,
+          'Expected seats available',
+        )
+      : undefined;
+
+  return {
+    ...metadata,
+    seats_available,
+    expected_seats_available,
   };
 }
 
@@ -170,7 +202,7 @@ export class EventsService {
   }
 
   createEvent(input: EventInput): EventRow {
-    const data = validateEventInput(input);
+    const data = validateCreateEventInput(input);
 
     const existing = this.eventsRepository.findByEventCode(data.event_code);
     if (existing) {
@@ -189,24 +221,23 @@ export class EventsService {
 
   updateEvent(rawId: string, input: EventInput): EventRow {
     const id = parsePositiveIntId(rawId, 'event ID');
-    const data = validateEventInput(input);
-
-    const existingEvent = this.eventsRepository.findById(id);
-    if (!existingEvent) {
-      throw new AppError('Event not found', 404);
-    }
-
-    const eventWithCode = this.eventsRepository.findByEventCode(data.event_code);
-    if (eventWithCode && eventWithCode.id !== id) {
-      throw new AppError('An event with this event code already exists', 409);
-    }
+    const data = validateUpdateEventInput(input);
 
     try {
-      const updated = this.eventsRepository.update(id, data);
-      if (!updated) {
+      const outcome = this.eventsRepository.updateAtomic(id, data);
+      if (outcome.status === 'NOT_FOUND') {
         throw new AppError('Event not found', 404);
       }
-      return updated;
+      if (outcome.status === 'DUPLICATE_CODE') {
+        throw new AppError('An event with this event code already exists', 409);
+      }
+      if (outcome.status === 'SEAT_CONFLICT') {
+        throw new AppError(
+          `Available seats changed while you were editing this event (latest: ${outcome.currentSeats}). Please refresh the event details and try again.`,
+          409,
+        );
+      }
+      return outcome.event;
     } catch (error) {
       if (getSqliteErrorCode(error) === 'SQLITE_CONSTRAINT_UNIQUE') {
         throw new AppError('An event with this event code already exists', 409);

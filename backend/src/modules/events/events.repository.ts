@@ -2,7 +2,9 @@ import type Database from 'better-sqlite3';
 import {
   EventRow,
   EventSearchCriteria,
+  UpdateEventOutcome,
   ValidatedEventData,
+  ValidatedEventUpdateData,
 } from './events.types';
 
 function escapeLikeTerm(term: string): string {
@@ -120,36 +122,115 @@ export class EventsRepository {
     return created;
   }
 
-  update(id: number, data: ValidatedEventData): EventRow | undefined {
-    const result = this.db
-      .prepare(
-        `UPDATE events
-         SET event_code = ?,
-             name = ?,
-             venue = ?,
-             category = ?,
-             date_time = ?,
-             ticket_price = ?,
-             seats_available = ?,
-             updated_at = datetime('now')
-         WHERE id = ?`,
-      )
-      .run(
-        data.event_code,
-        data.name,
-        data.venue,
-        data.category,
-        data.date_time,
-        data.ticket_price,
-        data.seats_available,
-        id,
-      );
+  updateAtomic(id: number, data: ValidatedEventUpdateData): UpdateEventOutcome {
+    const runTransaction = this.db.transaction((): UpdateEventOutcome => {
+      const existing = this.findById(id);
+      if (!existing) {
+        return { status: 'NOT_FOUND' };
+      }
 
-    if (result.changes === 0) {
-      return undefined;
-    }
+      const eventWithCode = this.findByEventCode(data.event_code);
+      if (eventWithCode && eventWithCode.id !== id) {
+        return { status: 'DUPLICATE_CODE' };
+      }
 
-    return this.findById(id);
+      if (data.seats_available !== undefined) {
+        if (
+          data.expected_seats_available !== undefined &&
+          existing.seats_available !== data.expected_seats_available
+        ) {
+          return {
+            status: 'SEAT_CONFLICT',
+            currentSeats: existing.seats_available,
+          };
+        }
+
+        const whereClause =
+          data.expected_seats_available !== undefined
+            ? 'WHERE id = ? AND seats_available = ?'
+            : 'WHERE id = ?';
+        const params =
+          data.expected_seats_available !== undefined
+            ? [
+                data.event_code,
+                data.name,
+                data.venue,
+                data.category,
+                data.date_time,
+                data.ticket_price,
+                data.seats_available,
+                id,
+                data.expected_seats_available,
+              ]
+            : [
+                data.event_code,
+                data.name,
+                data.venue,
+                data.category,
+                data.date_time,
+                data.ticket_price,
+                data.seats_available,
+                id,
+              ];
+
+        const result = this.db
+          .prepare(
+            `UPDATE events
+             SET event_code = ?,
+                 name = ?,
+                 venue = ?,
+                 category = ?,
+                 date_time = ?,
+                 ticket_price = ?,
+                 seats_available = ?,
+                 updated_at = datetime('now')
+             ${whereClause}`,
+          )
+          .run(...params);
+
+        if (result.changes === 0) {
+          return {
+            status: 'SEAT_CONFLICT',
+            currentSeats: existing.seats_available,
+          };
+        }
+      } else {
+        // Omit seats_available so concurrent bookings/cancellations/add-seats are never overwritten.
+        const result = this.db
+          .prepare(
+            `UPDATE events
+             SET event_code = ?,
+                 name = ?,
+                 venue = ?,
+                 category = ?,
+                 date_time = ?,
+                 ticket_price = ?,
+                 updated_at = datetime('now')
+             WHERE id = ?`,
+          )
+          .run(
+            data.event_code,
+            data.name,
+            data.venue,
+            data.category,
+            data.date_time,
+            data.ticket_price,
+            id,
+          );
+
+        if (result.changes === 0) {
+          return { status: 'NOT_FOUND' };
+        }
+      }
+
+      const updated = this.findById(id);
+      if (!updated) {
+        return { status: 'NOT_FOUND' };
+      }
+      return { status: 'UPDATED', event: updated };
+    });
+
+    return runTransaction.immediate();
   }
 
   hasBookings(eventId: number): boolean {

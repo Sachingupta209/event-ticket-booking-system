@@ -15,6 +15,7 @@ interface AdminEventFormProps {
     editingId: number | null,
   ) => Promise<void>;
   onCancelEdit: () => void;
+  onRefreshEvent?: () => Promise<void>;
 }
 
 const CATEGORIES = [
@@ -28,6 +29,7 @@ export function AdminEventForm({
   editingEvent,
   onSubmit,
   onCancelEdit,
+  onRefreshEvent,
 }: AdminEventFormProps) {
   const [eventCode, setEventCode] = useState('');
   const [name, setName] = useState('');
@@ -37,6 +39,8 @@ export function AdminEventForm({
   const [priceRupees, setPriceRupees] = useState('');
   const [seatsAvailable, setSeatsAvailable] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isConflict, setIsConflict] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function resetForm() {
@@ -48,6 +52,7 @@ export function AdminEventForm({
     setPriceRupees('');
     setSeatsAvailable('');
     setError(null);
+    setIsConflict(false);
   }
 
   useEffect(() => {
@@ -60,10 +65,21 @@ export function AdminEventForm({
       setPriceRupees(paiseToRupeesInput(editingEvent.ticket_price));
       setSeatsAvailable(String(editingEvent.seats_available));
       setError(null);
+      setIsConflict(false);
     } else {
       resetForm();
     }
   }, [editingEvent]);
+
+  async function handleRefreshClick() {
+    if (!onRefreshEvent || isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await onRefreshEvent();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -103,28 +119,36 @@ export function AdminEventForm({
     }
 
     setError(null);
+    setIsConflict(false);
     setIsSubmitting(true);
     try {
-      await onSubmit(
-        {
-          event_code: trimmedCode.toUpperCase(),
-          name: trimmedName,
-          venue: trimmedVenue,
-          category: trimmedCategory.toLowerCase(),
-          date_time: utcIso,
-          ticket_price: pricePaise,
-          seats_available: parsedSeats,
-        },
-        editingEvent ? editingEvent.id : null,
-      );
+      const payload: EventMutationPayload = {
+        event_code: trimmedCode.toUpperCase(),
+        name: trimmedName,
+        venue: trimmedVenue,
+        category: trimmedCategory.toLowerCase(),
+        date_time: utcIso,
+        ticket_price: pricePaise,
+      };
+
+      if (!editingEvent) {
+        payload.seats_available = parsedSeats;
+      } else if (parsedSeats !== editingEvent.seats_available) {
+        payload.seats_available = parsedSeats;
+        payload.expected_seats_available = editingEvent.seats_available;
+      }
+
+      await onSubmit(payload, editingEvent ? editingEvent.id : null);
       if (!editingEvent) {
         resetForm();
       }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
+        setIsConflict(err.status === 409);
       } else {
         setError('Unable to save event right now. Please try again.');
+        setIsConflict(false);
       }
     } finally {
       setIsSubmitting(false);
@@ -157,9 +181,19 @@ export function AdminEventForm({
       {error ? (
         <div
           role="alert"
-          className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
         >
-          {error}
+          <span>{error}</span>
+          {editingEvent && isConflict && onRefreshEvent ? (
+            <button
+              type="button"
+              onClick={() => void handleRefreshClick()}
+              disabled={isRefreshing}
+              className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-100 disabled:opacity-60 self-start sm:self-auto min-h-9 shrink-0"
+            >
+              {isRefreshing ? 'Refreshing...' : 'Refresh event details'}
+            </button>
+          ) : null}
         </div>
       ) : null}
 

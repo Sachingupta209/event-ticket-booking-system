@@ -25,20 +25,22 @@ export function AdminPage() {
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [eventForSeats, setEventForSeats] = useState<EventItem | null>(null);
 
-  const loadEvents = useCallback(async () => {
-    if (!token) return;
+  const loadEvents = useCallback(async (): Promise<EventItem[] | null> => {
+    if (!token) return null;
 
     setIsLoading(true);
     setError(null);
     try {
       const data = await fetchUpcomingEvents(token);
       setEvents(data.events);
+      return data.events;
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
         setError('Unable to load events.');
       }
+      return null;
     } finally {
       setIsLoading(false);
     }
@@ -47,6 +49,19 @@ export function AdminPage() {
   useEffect(() => {
     void loadEvents();
   }, [loadEvents]);
+
+  async function handleRefreshEditingEvent() {
+    const latestEvents = await loadEvents();
+    if (!latestEvents || !editingEvent) return;
+
+    const latestMatch = latestEvents.find((evt) => evt.id === editingEvent.id);
+    if (latestMatch) {
+      setEditingEvent(latestMatch);
+    } else {
+      setEditingEvent(null);
+      setError('This event is no longer available to edit.');
+    }
+  }
 
   async function handleSaveEvent(
     payload: EventMutationPayload,
@@ -119,6 +134,7 @@ export function AdminPage() {
           editingEvent={editingEvent}
           onSubmit={handleSaveEvent}
           onCancelEdit={() => setEditingEvent(null)}
+          onRefreshEvent={handleRefreshEditingEvent}
         />
 
         {successMessage ? (
