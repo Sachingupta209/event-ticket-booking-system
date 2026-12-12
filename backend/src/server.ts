@@ -1,11 +1,16 @@
-import dotenv from 'dotenv';
 import { createApp } from './app';
+import { loadConfig } from './config/env';
+import { initializeDatabase } from './db/database';
 
-dotenv.config();
+const config = loadConfig();
+const db = initializeDatabase(config.dbPath);
 
-const port = Number(process.env.PORT) || 4000;
-const app = createApp();
+const app = createApp({
+  db,
+  jwtSecret: config.jwtSecret,
+  jwtExpiresIn: config.jwtExpiresIn,
+});
 
-app.listen(port, () => {
-  console.log(`Server listening on http://localhost:${port}`);
+app.listen(config.port, () => {
+  console.log(`Server listening on http://localhost:${config.port}`);
 });
