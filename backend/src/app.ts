@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3';
 import cors from 'cors';
 import express, { Express, Request, Response } from 'express';
 import type jwt from 'jsonwebtoken';
+import { parseCorsOrigins } from './config/env';
 import { requireAuth } from './middleware/authMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 import { AuthController } from './modules/auth/auth.controller';
@@ -24,6 +25,7 @@ export interface AppOptions {
   db?: Database.Database;
   jwtSecret?: string;
   jwtExpiresIn?: jwt.SignOptions['expiresIn'];
+  corsOrigins?: string[];
 }
 
 /**
@@ -33,7 +35,18 @@ export interface AppOptions {
 export function createApp(options: AppOptions = {}): Express {
   const app = express();
 
-  app.use(cors());
+  const allowedOrigins =
+    options.corsOrigins ?? parseCorsOrigins(process.env.CORS_ORIGIN);
+  const corsMiddleware =
+    allowedOrigins.length > 0 && !allowedOrigins.includes('*')
+      ? cors({
+          origin: (origin, callback) => {
+            callback(null, !origin || allowedOrigins.includes(origin));
+          },
+        })
+      : cors();
+
+  app.use(corsMiddleware);
   app.use(express.json());
 
   app.get('/api/health', (_req: Request, res: Response) => {

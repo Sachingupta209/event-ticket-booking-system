@@ -9,6 +9,7 @@ const app = createApp({
   db,
   jwtSecret: config.jwtSecret,
   jwtExpiresIn: config.jwtExpiresIn,
+  corsOrigins: config.corsOrigins,
 });
 
 app.listen(config.port, () => {

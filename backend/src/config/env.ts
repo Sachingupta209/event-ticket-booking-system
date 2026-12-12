@@ -8,6 +8,17 @@ export interface AppConfig {
   dbPath: string;
   jwtSecret: string;
   jwtExpiresIn: jwt.SignOptions['expiresIn'];
+  corsOrigins: string[];
+}
+
+export function parseCorsOrigins(rawCorsOrigin: string | undefined): string[] {
+  if (!rawCorsOrigin) {
+    return [];
+  }
+  return rawCorsOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin !== '');
 }
 
 function parsePort(rawPort: string | undefined): number {
@@ -38,11 +49,13 @@ export function loadConfig(): AppConfig {
   const dbPath = process.env.DB_PATH?.trim() || './data/app.db';
   const jwtExpiresIn = (process.env.JWT_EXPIRES_IN?.trim() ||
     '1d') as jwt.SignOptions['expiresIn'];
+  const corsOrigins = parseCorsOrigins(process.env.CORS_ORIGIN);
 
   return {
     port,
     dbPath,
     jwtSecret,
     jwtExpiresIn,
+    corsOrigins,
   };
 }

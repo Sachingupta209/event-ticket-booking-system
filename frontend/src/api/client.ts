@@ -26,6 +26,24 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
 }
 
 /**
+ * Resolves an API request path against an optional VITE_API_BASE_URL.
+ * Keeps relative /api paths intact when unset so local Vite dev proxy works.
+ */
+export function buildApiUrl(
+  path: string,
+  baseUrl: string | undefined = import.meta.env.VITE_API_BASE_URL,
+): string {
+  const trimmedBase = baseUrl?.trim() ?? '';
+  if (!trimmedBase || /^https?:\/\//i.test(path)) {
+    return path;
+  }
+
+  const normalizedBase = trimmedBase.replace(/\/+$/, '');
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${normalizedBase}${normalizedPath}`;
+}
+
+/**
  * Reusable JSON fetch wrapper that injects Bearer auth and normalizes errors.
  */
 export async function apiFetch<T>(
@@ -42,7 +60,7 @@ export async function apiFetch<T>(
     requestHeaders.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(path, {
+  const response = await fetch(buildApiUrl(path), {
     ...rest,
     headers: requestHeaders,
     body: body !== undefined ? JSON.stringify(body) : undefined,
