@@ -346,4 +346,88 @@ describe('EventHub Admin Dashboard', () => {
     const row = screen.getByTestId('admin-event-1');
     expect(within(row).getByText(/75/)).toBeInTheDocument();
   });
+
+  it('omits seats_available when editing only metadata so concurrent customer bookings are not overwritten', async () => {
+    const user = userEvent.setup();
+    const initialEvent = { ...SAMPLE_EVENTS[0], seats_available: 10 };
+    const serverAfterBooking = {
+      ...initialEvent,
+      name: 'Indie Rock Night (Updated)',
+      seats_available: 7,
+    };
+
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ events: [initialEvent] }, 200))
+      .mockResolvedValueOnce(jsonResponse({ event: serverAfterBooking }, 200))
+      .mockResolvedValueOnce(jsonResponse({ events: [serverAfterBooking] }, 200));
+
+    renderAdmin();
+    expect(await screen.findByText('Indie Rock Night')).toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByTestId('admin-event-1')).getByRole('button', {
+        name: /edit/i,
+      }),
+    );
+
+    const nameInput = screen.getByLabelText(/event name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Indie Rock Night (Updated)');
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    const putBody = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(putBody).not.toHaveProperty('seats_available');
+    expect(putBody).not.toHaveProperty('expected_seats_available');
+    expect(putBody.name).toBe('Indie Rock Night (Updated)');
+
+    const row = await screen.findByTestId('admin-event-1');
+    expect(within(row).getByText('7')).toBeInTheDocument();
+  });
+
+  it('sends expected_seats_available on intentional seat edits and displays conflict errors', async () => {
+    const user = userEvent.setup();
+    const initialEvent = { ...SAMPLE_EVENTS[0], seats_available: 10 };
+
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ events: [initialEvent] }, 200))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            error:
+              'Available seats changed while you were editing this event. Please refresh and try again.',
+          },
+          409,
+        ),
+      );
+
+    renderAdmin();
+    expect(await screen.findByText('Indie Rock Night')).toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByTestId('admin-event-1')).getByRole('button', {
+        name: /edit/i,
+      }),
+    );
+
+    const seatsInput = screen.getByLabelText(/available seats/i);
+    await user.clear(seatsInput);
+    await user.type(seatsInput, '15');
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /available seats changed/i,
+    );
+
+    const putBody = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(putBody).toMatchObject({
+      seats_available: 15,
+      expected_seats_available: 10,
+    });
+  });
 });
