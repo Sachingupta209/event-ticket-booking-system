@@ -43,6 +43,7 @@ dialog::backdrop {
 
 @container (width < 720px) {
   .admin-table,
+  .admin-table caption,
   .admin-table thead,
   .admin-table tbody,
   .admin-table tr,
