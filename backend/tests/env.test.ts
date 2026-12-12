@@ -10,6 +10,7 @@ describe('Environment Configuration (loadConfig)', () => {
     delete process.env.DB_PATH;
     delete process.env.JWT_SECRET;
     delete process.env.JWT_EXPIRES_IN;
+    delete process.env.CORS_ORIGIN;
   });
 
   afterEach(() => {
@@ -44,6 +45,7 @@ describe('Environment Configuration (loadConfig)', () => {
       dbPath: './data/app.db',
       jwtSecret: 'test-secret',
       jwtExpiresIn: '1d',
+      corsOrigins: [],
     });
   });
 
@@ -52,12 +54,21 @@ describe('Environment Configuration (loadConfig)', () => {
     process.env.DB_PATH = ' ./custom/events.db ';
     process.env.JWT_SECRET = ' super-secret-key ';
     process.env.JWT_EXPIRES_IN = ' 12h ';
+    process.env.CORS_ORIGIN = ' https://app.example.com , http://localhost:5173 ';
 
     expect(loadConfig()).toEqual({
       port: 5050,
       dbPath: './custom/events.db',
       jwtSecret: 'super-secret-key',
       jwtExpiresIn: '12h',
+      corsOrigins: ['https://app.example.com', 'http://localhost:5173'],
     });
+  });
+
+  it('ignores empty entries and whitespace in CORS_ORIGIN', () => {
+    process.env.JWT_SECRET = 'test-secret';
+    process.env.CORS_ORIGIN = '  , https://eventhub.example.com ,  ';
+
+    expect(loadConfig().corsOrigins).toEqual(['https://eventhub.example.com']);
   });
 });
