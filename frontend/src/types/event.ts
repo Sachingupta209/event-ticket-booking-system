@@ -39,3 +39,25 @@ export interface EventsListResponse {
 export interface BookEventResponse {
   booking: BookingRecord;
 }
+
+export interface BookingEventSummary {
+  id: number;
+  event_code: string;
+  name: string;
+  venue: string;
+  category: string;
+  date_time: string;
+  ticket_price: number;
+}
+
+export interface BookingWithEvent extends BookingRecord {
+  event: BookingEventSummary;
+}
+
+export interface MyBookingsResponse {
+  bookings: BookingWithEvent[];
+}
+
+export interface CancelBookingResponse {
+  booking: BookingRecord;
+}
