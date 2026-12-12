@@ -2,11 +2,16 @@ import type Database from 'better-sqlite3';
 import cors from 'cors';
 import express, { Express, Request, Response } from 'express';
 import type jwt from 'jsonwebtoken';
+import { requireAuth } from './middleware/authMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 import { AuthController } from './modules/auth/auth.controller';
 import { AuthRepository } from './modules/auth/auth.repository';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { EventsController } from './modules/events/events.controller';
+import { EventsRepository } from './modules/events/events.repository';
+import { createEventsRouter } from './modules/events/events.routes';
+import { EventsService } from './modules/events/events.service';
 
 export interface AppOptions {
   db?: Database.Database;
@@ -42,6 +47,12 @@ export function createApp(options: AppOptions = {}): Express {
     );
     const authController = new AuthController(authService);
     app.use('/api/auth', createAuthRouter(authController));
+
+    const authenticate = requireAuth(jwtSecret);
+    const eventsRepository = new EventsRepository(options.db);
+    const eventsService = new EventsService(eventsRepository);
+    const eventsController = new EventsController(eventsService);
+    app.use('/api/events', createEventsRouter(eventsController, authenticate));
   }
 
   app.use(errorHandler);

@@ -1,0 +1,32 @@
+export interface EventRow {
+  id: number;
+  event_code: string;
+  name: string;
+  venue: string;
+  category: string;
+  date_time: string;
+  ticket_price: number;
+  seats_available: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EventInput {
+  event_code?: unknown;
+  name?: unknown;
+  venue?: unknown;
+  category?: unknown;
+  date_time?: unknown;
+  ticket_price?: unknown;
+  seats_available?: unknown;
+}
+
+export interface ValidatedEventData {
+  event_code: string;
+  name: string;
+  venue: string;
+  category: string;
+  date_time: string;
+  ticket_price: number;
+  seats_available: number;
+}
