@@ -389,9 +389,11 @@ describe('EventHub Admin Dashboard', () => {
     expect(within(row).getByText('7')).toBeInTheDocument();
   });
 
-  it('sends expected_seats_available on intentional seat edits and displays conflict errors', async () => {
+  it('sends expected_seats_available on intentional seat edits, handles conflict errors, and lets admin refresh and retry', async () => {
     const user = userEvent.setup();
     const initialEvent = { ...SAMPLE_EVENTS[0], seats_available: 10 };
+    const latestFromServer = { ...initialEvent, seats_available: 7 };
+    const savedUpdated = { ...latestFromServer, seats_available: 20 };
 
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ events: [initialEvent] }, 200))
@@ -399,11 +401,14 @@ describe('EventHub Admin Dashboard', () => {
         jsonResponse(
           {
             error:
-              'Available seats changed while you were editing this event. Please refresh and try again.',
+              'Available seats changed while you were editing this event (latest: 7). Please refresh the event details and try again.',
           },
           409,
         ),
-      );
+      )
+      .mockResolvedValueOnce(jsonResponse({ events: [latestFromServer] }, 200))
+      .mockResolvedValueOnce(jsonResponse({ event: savedUpdated }, 200))
+      .mockResolvedValueOnce(jsonResponse({ events: [savedUpdated] }, 200));
 
     renderAdmin();
     expect(await screen.findByText('Indie Rock Night')).toBeInTheDocument();
@@ -429,5 +434,27 @@ describe('EventHub Admin Dashboard', () => {
       seats_available: 15,
       expected_seats_available: 10,
     });
+
+    await user.click(
+      screen.getByRole('button', { name: /refresh event details/i }),
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText(/available seats/i)).toHaveValue(7);
+    });
+
+    await user.clear(screen.getByLabelText(/available seats/i));
+    await user.type(screen.getByLabelText(/available seats/i), '20');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+    });
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body)).toMatchObject({
+      seats_available: 20,
+      expected_seats_available: 7,
+    });
+    expect(
+      within(await screen.findByTestId('admin-event-1')).getByText('20'),
+    ).toBeInTheDocument();
   });
 });

@@ -134,93 +134,59 @@ export class EventsRepository {
         return { status: 'DUPLICATE_CODE' };
       }
 
+      if (
+        data.seats_available !== undefined &&
+        data.expected_seats_available !== undefined &&
+        existing.seats_available !== data.expected_seats_available
+      ) {
+        return {
+          status: 'SEAT_CONFLICT',
+          currentSeats: existing.seats_available,
+        };
+      }
+
+      const assignments = [
+        'event_code = ?',
+        'name = ?',
+        'venue = ?',
+        'category = ?',
+        'date_time = ?',
+        'ticket_price = ?',
+      ];
+      const params: Array<string | number> = [
+        data.event_code,
+        data.name,
+        data.venue,
+        data.category,
+        data.date_time,
+        data.ticket_price,
+      ];
+
+      // Only update seats_available when explicitly requested; otherwise preserve concurrent changes.
       if (data.seats_available !== undefined) {
-        if (
-          data.expected_seats_available !== undefined &&
-          existing.seats_available !== data.expected_seats_available
-        ) {
-          return {
-            status: 'SEAT_CONFLICT',
-            currentSeats: existing.seats_available,
-          };
-        }
+        assignments.push('seats_available = ?');
+        params.push(data.seats_available);
+      }
+      assignments.push("updated_at = datetime('now')");
 
-        const whereClause =
-          data.expected_seats_available !== undefined
-            ? 'WHERE id = ? AND seats_available = ?'
-            : 'WHERE id = ?';
-        const params =
-          data.expected_seats_available !== undefined
-            ? [
-                data.event_code,
-                data.name,
-                data.venue,
-                data.category,
-                data.date_time,
-                data.ticket_price,
-                data.seats_available,
-                id,
-                data.expected_seats_available,
-              ]
-            : [
-                data.event_code,
-                data.name,
-                data.venue,
-                data.category,
-                data.date_time,
-                data.ticket_price,
-                data.seats_available,
-                id,
-              ];
+      let whereClause = 'WHERE id = ?';
+      params.push(id);
+      if (
+        data.seats_available !== undefined &&
+        data.expected_seats_available !== undefined
+      ) {
+        whereClause += ' AND seats_available = ?';
+        params.push(data.expected_seats_available);
+      }
 
-        const result = this.db
-          .prepare(
-            `UPDATE events
-             SET event_code = ?,
-                 name = ?,
-                 venue = ?,
-                 category = ?,
-                 date_time = ?,
-                 ticket_price = ?,
-                 seats_available = ?,
-                 updated_at = datetime('now')
-             ${whereClause}`,
-          )
-          .run(...params);
+      const result = this.db
+        .prepare(`UPDATE events SET ${assignments.join(', ')} ${whereClause}`)
+        .run(...params);
 
-        if (result.changes === 0) {
-          return {
-            status: 'SEAT_CONFLICT',
-            currentSeats: existing.seats_available,
-          };
-        }
-      } else {
-        // Omit seats_available so concurrent bookings/cancellations/add-seats are never overwritten.
-        const result = this.db
-          .prepare(
-            `UPDATE events
-             SET event_code = ?,
-                 name = ?,
-                 venue = ?,
-                 category = ?,
-                 date_time = ?,
-                 ticket_price = ?,
-                 updated_at = datetime('now')
-             WHERE id = ?`,
-          )
-          .run(
-            data.event_code,
-            data.name,
-            data.venue,
-            data.category,
-            data.date_time,
-            data.ticket_price,
-            id,
-          );
-
-        if (result.changes === 0) {
-          return { status: 'NOT_FOUND' };
-        }
+      if (result.changes === 0) {
+        return data.seats_available !== undefined
+          ? { status: 'SEAT_CONFLICT', currentSeats: existing.seats_available }
+          : { status: 'NOT_FOUND' };
       }
 
       const updated = this.findById(id);
