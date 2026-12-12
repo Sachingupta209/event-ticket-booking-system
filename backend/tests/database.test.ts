@@ -255,4 +255,24 @@ describe('Database Initialization and Schema Constraints', () => {
       db.prepare(`DELETE FROM events WHERE id = ?`).run(eventId);
     }).toThrow();
   });
+
+  it('preserves existing data when initialized multiple times', () => {
+    const dbPath = createTestDbPath();
+    const firstDb = openTrackedDb(dbPath);
+
+    firstDb
+      .prepare(`INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)`)
+      .run('Charlie', 'charlie@example.com', 'hashed-pw');
+    firstDb.close();
+
+    const secondDb = openTrackedDb(dbPath);
+    const user = secondDb
+      .prepare(`SELECT name, email FROM users WHERE email = ?`)
+      .get('charlie@example.com') as { name: string; email: string } | undefined;
+
+    expect(user).toEqual({
+      name: 'Charlie',
+      email: 'charlie@example.com',
+    });
+  });
 });
