@@ -2,7 +2,13 @@ import { AppError } from '../../errors/AppError';
 import { getSqliteErrorCode } from '../../utils/sqliteErrors';
 import { isPlainObject, parsePositiveIntId } from '../../utils/validation';
 import { EventsRepository } from './events.repository';
-import { EventInput, EventRow, ValidatedEventData } from './events.types';
+import {
+  EventInput,
+  EventRow,
+  EventSearchCriteria,
+  EventSearchQuery,
+  ValidatedEventData,
+} from './events.types';
 
 function requireNonEmptyString(value: unknown, fieldLabel: string): string {
   if (typeof value !== 'string' || value.trim() === '') {
@@ -43,6 +49,83 @@ function validateEventInput(input: EventInput): ValidatedEventData {
   };
 }
 
+function parseOptionalString(value: unknown, fieldLabel: string): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new AppError(`${fieldLabel} must be a string`, 400);
+  }
+  const trimmed = value.trim();
+  return trimmed === '' ? undefined : trimmed;
+}
+
+function parseOptionalUtcDate(value: unknown, fieldLabel: string): string | undefined {
+  const raw = parseOptionalString(value, fieldLabel);
+  if (raw === undefined) {
+    return undefined;
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new AppError(`${fieldLabel} must be a valid date`, 400);
+  }
+  return parsed.toISOString();
+}
+
+function parseOptionalNonNegativeInt(
+  value: unknown,
+  fieldLabel: string,
+): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value === 'number') {
+    if (!Number.isInteger(value) || value < 0) {
+      throw new AppError(`${fieldLabel} must be a non-negative whole number`, 400);
+    }
+    return value;
+  }
+  if (typeof value !== 'string') {
+    throw new AppError(`${fieldLabel} must be a non-negative whole number`, 400);
+  }
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return undefined;
+  }
+  if (!/^\d+$/.test(trimmed)) {
+    throw new AppError(`${fieldLabel} must be a non-negative whole number`, 400);
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    throw new AppError(`${fieldLabel} must be a non-negative whole number`, 400);
+  }
+  return parsed;
+}
+
+function validateSearchCriteria(query: EventSearchQuery): EventSearchCriteria {
+  const startDate = parseOptionalUtcDate(query.startDate, 'startDate');
+  const endDate = parseOptionalUtcDate(query.endDate, 'endDate');
+  if (startDate && endDate && startDate > endDate) {
+    throw new AppError('startDate must be before or equal to endDate', 400);
+  }
+
+  const minPrice = parseOptionalNonNegativeInt(query.minPrice, 'minPrice');
+  const maxPrice = parseOptionalNonNegativeInt(query.maxPrice, 'maxPrice');
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    throw new AppError('minPrice must be less than or equal to maxPrice', 400);
+  }
+
+  return {
+    name: parseOptionalString(query.name, 'name'),
+    venue: parseOptionalString(query.venue, 'venue'),
+    category: parseOptionalString(query.category, 'category'),
+    startDate,
+    endDate,
+    minPrice,
+    maxPrice,
+  };
+}
+
 /**
  * Enforces event management business rules and delegates persistence.
  */
@@ -52,6 +135,12 @@ export class EventsService {
   listUpcomingEvents(): EventRow[] {
     const nowUtcIso = new Date().toISOString();
     return this.eventsRepository.findUpcoming(nowUtcIso);
+  }
+
+  searchUpcomingEvents(query: EventSearchQuery): EventRow[] {
+    const criteria = validateSearchCriteria(query);
+    const nowUtcIso = new Date().toISOString();
+    return this.eventsRepository.searchUpcoming(nowUtcIso, criteria);
   }
 
   createEvent(input: EventInput): EventRow {

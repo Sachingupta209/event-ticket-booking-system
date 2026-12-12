@@ -16,6 +16,15 @@ export class EventsController {
     }
   };
 
+  search = (req: Request, res: Response, next: NextFunction): void => {
+    try {
+      const events = this.eventsService.searchUpcomingEvents(req.query);
+      res.status(200).json({ events });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   create = (req: Request, res: Response, next: NextFunction): void => {
     try {
       const event = this.eventsService.createEvent(req.body ?? {});

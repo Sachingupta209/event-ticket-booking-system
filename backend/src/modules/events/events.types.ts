@@ -30,3 +30,23 @@ export interface ValidatedEventData {
   ticket_price: number;
   seats_available: number;
 }
+
+export interface EventSearchQuery {
+  name?: unknown;
+  venue?: unknown;
+  category?: unknown;
+  startDate?: unknown;
+  endDate?: unknown;
+  minPrice?: unknown;
+  maxPrice?: unknown;
+}
+
+export interface EventSearchCriteria {
+  name?: string;
+  venue?: string;
+  category?: string;
+  startDate?: string;
+  endDate?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}

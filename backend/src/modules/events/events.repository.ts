@@ -1,5 +1,13 @@
 import type Database from 'better-sqlite3';
-import { EventRow, ValidatedEventData } from './events.types';
+import {
+  EventRow,
+  EventSearchCriteria,
+  ValidatedEventData,
+} from './events.types';
+
+function escapeLikeTerm(term: string): string {
+  return term.replace(/[\\%_]/g, '\\$&');
+}
 
 const EVENT_COLUMNS = `
   id,
@@ -33,14 +41,59 @@ export class EventsRepository {
   }
 
   findUpcoming(nowUtcIso: string): EventRow[] {
-    return this.db
-      .prepare(
-        `SELECT ${EVENT_COLUMNS}
-         FROM events
-         WHERE date_time > ?
-         ORDER BY date_time ASC, id ASC`,
-      )
-      .all(nowUtcIso) as EventRow[];
+    return this.searchUpcoming(nowUtcIso, {});
+  }
+
+  searchUpcoming(
+    nowUtcIso: string,
+    criteria: EventSearchCriteria,
+  ): EventRow[] {
+    const conditions: string[] = ['date_time > ?'];
+    const params: Array<string | number> = [nowUtcIso];
+
+    if (criteria.name) {
+      conditions.push("LOWER(name) LIKE ? ESCAPE '\\'");
+      params.push(`%${escapeLikeTerm(criteria.name.toLowerCase())}%`);
+    }
+
+    if (criteria.venue) {
+      conditions.push("LOWER(venue) LIKE ? ESCAPE '\\'");
+      params.push(`%${escapeLikeTerm(criteria.venue.toLowerCase())}%`);
+    }
+
+    if (criteria.category) {
+      conditions.push('LOWER(category) = ?');
+      params.push(criteria.category.toLowerCase());
+    }
+
+    if (criteria.startDate) {
+      conditions.push('date_time >= ?');
+      params.push(criteria.startDate);
+    }
+
+    if (criteria.endDate) {
+      conditions.push('date_time <= ?');
+      params.push(criteria.endDate);
+    }
+
+    if (criteria.minPrice !== undefined) {
+      conditions.push('ticket_price >= ?');
+      params.push(criteria.minPrice);
+    }
+
+    if (criteria.maxPrice !== undefined) {
+      conditions.push('ticket_price <= ?');
+      params.push(criteria.maxPrice);
+    }
+
+    const sql = `
+      SELECT ${EVENT_COLUMNS}
+      FROM events
+      WHERE ${conditions.join(' AND ')}
+      ORDER BY date_time ASC, id ASC
+    `;
+
+    return this.db.prepare(sql).all(...params) as EventRow[];
   }
 
   create(data: ValidatedEventData): EventRow {
