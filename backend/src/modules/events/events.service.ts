@@ -60,11 +60,37 @@ function parseOptionalString(value: unknown, fieldLabel: string): string | undef
   return trimmed === '' ? undefined : trimmed;
 }
 
-function parseOptionalUtcDate(value: unknown, fieldLabel: string): string | undefined {
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parses an optional search date in UTC.
+ * Date-only values (YYYY-MM-DD) expand to start-of-day (00:00:00.000Z) or
+ * end-of-day (23:59:59.999Z) in UTC so inclusive date-range filters include
+ * events occurring anywhere within the selected UTC date.
+ */
+function parseOptionalUtcDate(
+  value: unknown,
+  fieldLabel: string,
+  boundary: 'start' | 'end',
+): string | undefined {
   const raw = parseOptionalString(value, fieldLabel);
   if (raw === undefined) {
     return undefined;
   }
+
+  if (DATE_ONLY_REGEX.test(raw)) {
+    const isoCandidate =
+      boundary === 'end' ? `${raw}T23:59:59.999Z` : `${raw}T00:00:00.000Z`;
+    const parsed = new Date(isoCandidate);
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      !parsed.toISOString().startsWith(raw)
+    ) {
+      throw new AppError(`${fieldLabel} must be a valid date`, 400);
+    }
+    return parsed.toISOString();
+  }
+
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) {
     throw new AppError(`${fieldLabel} must be a valid date`, 400);
@@ -103,8 +129,8 @@ function parseOptionalNonNegativeInt(
 }
 
 function validateSearchCriteria(query: EventSearchQuery): EventSearchCriteria {
-  const startDate = parseOptionalUtcDate(query.startDate, 'startDate');
-  const endDate = parseOptionalUtcDate(query.endDate, 'endDate');
+  const startDate = parseOptionalUtcDate(query.startDate, 'startDate', 'start');
+  const endDate = parseOptionalUtcDate(query.endDate, 'endDate', 'end');
   if (startDate && endDate && startDate > endDate) {
     throw new AppError('startDate must be before or equal to endDate', 400);
   }

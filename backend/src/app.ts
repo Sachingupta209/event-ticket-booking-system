@@ -74,6 +74,10 @@ export function createApp(options: AppOptions = {}): Express {
     );
   }
 
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'Route not found' });
+  });
+
   app.use(errorHandler);
 
   return app;

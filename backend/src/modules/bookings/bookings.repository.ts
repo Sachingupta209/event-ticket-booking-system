@@ -109,10 +109,10 @@ export class BookingsRepository {
 
       const insertResult = this.db
         .prepare(
-          `INSERT INTO bookings (user_id, event_id, tickets, total_price, status)
-           VALUES (?, ?, ?, ?, 'confirmed')`,
+          `INSERT INTO bookings (user_id, event_id, tickets, total_price, status, booked_at)
+           VALUES (?, ?, ?, ?, 'confirmed', ?)`,
         )
-        .run(userId, eventId, tickets, totalPrice);
+        .run(userId, eventId, tickets, totalPrice, nowUtcIso);
 
       const booking = this.findBookingById(Number(insertResult.lastInsertRowid));
       if (!booking) {
