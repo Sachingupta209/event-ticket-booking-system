@@ -101,11 +101,11 @@ describe('EventHub Admin Dashboard', () => {
     expect(within(row).getByText('EVT-101')).toBeInTheDocument();
     expect(within(row).getByText(/city arena/i)).toBeInTheDocument();
     expect(within(row).getByText(/500/)).toBeInTheDocument();
-    expect(within(row).getByText(/25/)).toBeInTheDocument();
+    expect(within(row).getByText(/^25$/)).toBeInTheDocument();
   });
 
   it('creates a new event converting rupee price to paise and local datetime to UTC', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const localInputValue = '2027-03-15T18:30';
     const expectedUtcIso = new Date(localInputValue).toISOString();
 
@@ -344,7 +344,7 @@ describe('EventHub Admin Dashboard', () => {
     expect(JSON.parse(addSeatsCall[1].body)).toEqual({ seats: 50 });
 
     const row = screen.getByTestId('admin-event-1');
-    expect(within(row).getByText(/75/)).toBeInTheDocument();
+    expect(within(row).getByText(/^75$/)).toBeInTheDocument();
   });
 
   it('omits seats_available when editing only metadata so concurrent customer bookings are not overwritten', async () => {
