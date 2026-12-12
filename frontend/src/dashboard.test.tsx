@@ -104,11 +104,14 @@ describe('EventHub Dashboard & Ticket Booking', () => {
     expect(await screen.findByText('Indie Rock Night')).toBeInTheDocument();
     expect(screen.queryByText(/loading events/i)).not.toBeInTheDocument();
 
-    expect(screen.getByText('EVT-101')).toBeInTheDocument();
-    expect(screen.getByText(/city arena/i)).toBeInTheDocument();
-    expect(screen.getByText(/concert/i)).toBeInTheDocument();
-    expect(screen.getByText(/500/)).toBeInTheDocument();
-    expect(screen.getByText(/12\s+seats?\s+available/i)).toBeInTheDocument();
+    const rockCard = screen.getByTestId('event-card-1');
+    expect(within(rockCard).getByText('EVT-101')).toBeInTheDocument();
+    expect(within(rockCard).getByText(/city arena/i)).toBeInTheDocument();
+    expect(within(rockCard).getByText(/concert/i)).toBeInTheDocument();
+    expect(within(rockCard).getByText(/500/)).toBeInTheDocument();
+    expect(
+      within(rockCard).getByText(/12\s+seats?\s+available/i),
+    ).toBeInTheDocument();
   });
 
   it('displays an empty state when there are no upcoming events', async () => {
@@ -157,13 +160,20 @@ describe('EventHub Dashboard & Ticket Booking', () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
+    const expectedStartUtc = encodeURIComponent(
+      new Date(2026, 11, 15, 0, 0, 0, 0).toISOString(),
+    );
+    const expectedEndUtc = encodeURIComponent(
+      new Date(2026, 11, 30, 23, 59, 59, 999).toISOString(),
+    );
+
     const searchUrl = String(fetchMock.mock.calls[1][0]);
     expect(searchUrl).toContain('/api/events/search?');
     expect(searchUrl).toContain('name=rock');
     expect(searchUrl).toContain('venue=arena');
     expect(searchUrl).toContain('category=concert');
-    expect(searchUrl).toContain('startDate=2026-12-15');
-    expect(searchUrl).toContain('endDate=2026-12-30');
+    expect(searchUrl).toContain(`startDate=${expectedStartUtc}`);
+    expect(searchUrl).toContain(`endDate=${expectedEndUtc}`);
     expect(searchUrl).toContain('minPrice=20000');
     expect(searchUrl).toContain('maxPrice=80000');
 
