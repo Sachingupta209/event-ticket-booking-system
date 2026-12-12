@@ -14,7 +14,8 @@ function isValidTokenPayload(payload: unknown): payload is AuthTokenPayload {
 
   const candidate = payload as Partial<AuthTokenPayload>;
   return (
-    typeof candidate.userId === 'number' &&
+    Number.isInteger(candidate.userId) &&
+    (candidate.userId as number) > 0 &&
     typeof candidate.email === 'string' &&
     (candidate.role === 'user' || candidate.role === 'admin')
   );

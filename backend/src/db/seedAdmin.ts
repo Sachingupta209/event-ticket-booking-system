@@ -1,11 +1,10 @@
-import bcrypt from 'bcryptjs';
 import type Database from 'better-sqlite3';
 import { AuthRepository } from '../modules/auth/auth.repository';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const BCRYPT_SALT_ROUNDS = 10;
-const MIN_PASSWORD_LENGTH = 6;
-const MAX_BCRYPT_PASSWORD_BYTES = 72;
+import {
+  getPasswordValidationError,
+  hashPassword,
+  normalizeEmail,
+} from '../modules/auth/auth.validation';
 
 export interface SeedAdminInput {
   name?: string;
@@ -27,23 +26,18 @@ export async function seedAdmin(
   input: SeedAdminInput,
 ): Promise<SeedAdminResult> {
   const name = typeof input.name === 'string' ? input.name.trim() : '';
-  const email =
-    typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+  const email = normalizeEmail(input.email);
   const password = typeof input.password === 'string' ? input.password : '';
 
   if (!name) {
     throw new Error('Admin name is required');
   }
-  if (!email || !EMAIL_REGEX.test(email)) {
+  if (!email) {
     throw new Error('A valid admin email is required');
   }
-  if (
-    password.length < MIN_PASSWORD_LENGTH ||
-    Buffer.byteLength(password, 'utf8') > MAX_BCRYPT_PASSWORD_BYTES
-  ) {
-    throw new Error(
-      `Admin password must be at least ${MIN_PASSWORD_LENGTH} characters and at most ${MAX_BCRYPT_PASSWORD_BYTES} bytes`,
-    );
+  const passwordError = getPasswordValidationError(password);
+  if (passwordError) {
+    throw new Error(`Admin ${passwordError.toLowerCase()}`);
   }
 
   const authRepository = new AuthRepository(db);
@@ -58,7 +52,7 @@ export async function seedAdmin(
     return { created: false, email };
   }
 
-  const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+  const passwordHash = await hashPassword(password);
   authRepository.createUser({
     name,
     email,

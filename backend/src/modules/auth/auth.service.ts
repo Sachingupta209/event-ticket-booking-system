@@ -9,12 +9,12 @@ import {
   RegisterInput,
   UserRow,
 } from './auth.types';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const BCRYPT_SALT_ROUNDS = 10;
-const MIN_PASSWORD_LENGTH = 6;
-// bcrypt silently truncates inputs beyond 72 UTF-8 bytes
-const MAX_BCRYPT_PASSWORD_BYTES = 72;
+import {
+  exceedsBcryptByteLimit,
+  getPasswordValidationError,
+  hashPassword,
+  normalizeEmail,
+} from './auth.validation';
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -28,14 +28,6 @@ function toPublicUser(user: UserRow): PublicUser {
     role: user.role,
     created_at: user.created_at,
   };
-}
-
-function normalizeEmail(rawEmail: unknown): string | null {
-  if (typeof rawEmail !== 'string') {
-    return null;
-  }
-  const normalized = rawEmail.trim().toLowerCase();
-  return EMAIL_REGEX.test(normalized) ? normalized : null;
 }
 
 function isSqliteUniqueError(error: unknown): boolean {
@@ -80,17 +72,9 @@ export class AuthService {
     if (!email) {
       throw new AppError('A valid email is required', 400);
     }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      throw new AppError(
-        `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`,
-        400,
-      );
-    }
-    if (Buffer.byteLength(password, 'utf8') > MAX_BCRYPT_PASSWORD_BYTES) {
-      throw new AppError(
-        `Password must not exceed ${MAX_BCRYPT_PASSWORD_BYTES} bytes`,
-        400,
-      );
+    const passwordError = getPasswordValidationError(password);
+    if (passwordError) {
+      throw new AppError(passwordError, 400);
     }
 
     const existingUser = this.authRepository.findByEmail(email);
@@ -98,7 +82,7 @@ export class AuthService {
       throw new AppError('An account with this email already exists', 409);
     }
 
-    const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+    const passwordHash = await hashPassword(password);
 
     try {
       const created = this.authRepository.createUser({
@@ -128,7 +112,7 @@ export class AuthService {
       throw new AppError('Email and password are required', 400);
     }
 
-    if (Buffer.byteLength(password, 'utf8') > MAX_BCRYPT_PASSWORD_BYTES) {
+    if (exceedsBcryptByteLimit(password)) {
       throw new AppError('Invalid email or password', 401);
     }
 
