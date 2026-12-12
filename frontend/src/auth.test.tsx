@@ -82,7 +82,8 @@ describe('EventHub Authentication & Protected Routes', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('allows authenticated admin users to access /admin and shows admin navigation', () => {
+    it('allows authenticated admin users to access /admin and shows admin navigation', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ events: [] }, 200));
       seedAuthStorage({
         id: 1,
         name: 'Admin User',
@@ -92,6 +93,9 @@ describe('EventHub Authentication & Protected Routes', () => {
 
       renderAt('/admin');
 
+      expect(
+        await screen.findByText(/no events available/i),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('heading', { name: /admin/i }),
       ).toBeInTheDocument();
