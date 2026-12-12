@@ -1,0 +1,120 @@
+﻿
+> event-booking-backend@1.0.0 test:coverage
+> vitest run --coverage
+
+
+ RUN  v3.2.7 D:/tict project/backend
+      Coverage enabled with v8
+
+ ✓ tests/seedAdmin.test.ts (4 tests) 1446ms
+   ✓ Admin Seed Script (seedAdmin) > creates an admin account with a hashed password from provided environment config  866ms
+ ✓ tests/auth.test.ts (11 tests) 2458ms
+   ✓ Authentication API (/api/auth) > POST /api/auth/register > registers a new user, hashes the password, and omits password fields from response  696ms
+   ✓ Authentication API (/api/auth) > POST /api/auth/login > logs in a registered user with valid credentials, returns a JWT, and omits password fields  514ms
+   ✓ Authentication API (/api/auth) > POST /api/auth/login > rejects login with an incorrect password  510ms
+ ✓ tests/authMiddleware.test.ts (6 tests) 181ms
+ ✓ tests/database.test.ts (6 tests) 167ms
+ ✓ tests/env.test.ts (5 tests) 14ms
+ ✓ tests/health.test.ts (4 tests) 129ms
+ ✓ tests/eventsConcurrency.test.ts (6 tests) 6215ms
+   ✓ Concurrent Event Editing and Seat Consistency > does not reset seats_available when admin updates metadata after a customer books tickets  1165ms
+   ✓ Concurrent Event Editing and Seat Consistency > rejects stale seat_available overwrite with 409 when expected_seats_available no longer matches after booking  1048ms
+   ✓ Concurrent Event Editing and Seat Consistency > preserves concurrent add-seats on metadata edits and rejects stale seat overwrites  1018ms
+   ✓ Concurrent Event Editing and Seat Consistency > preserves concurrent booking cancellations on metadata edits and rejects stale seat overwrites  1026ms
+   ✓ Concurrent Event Editing and Seat Consistency > allows intentional admin seat updates when expected_seats_available matches and rejects invalid values  1012ms
+   ✓ Concurrent Event Editing and Seat Consistency > prevents lost seat decrements when booking and event edit arrive concurrently  942ms
+ ✓ tests/eventsSearch.test.ts (11 tests) 10825ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > rejects unauthenticated access to search  1198ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > searches events by name case-insensitively and excludes past events  1087ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > searches events by venue case-insensitively  1032ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > filters events by category case-insensitively  1039ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > filters events by date range (startDate and endDate)  1012ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > includes events occurring later on a date-only endDate (YYYY-MM-DD in UTC)  950ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > filters events by price range in integer paise (minPrice and maxPrice)  910ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > supports combining multiple filters together  844ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > returns an empty list when no upcoming events match  925ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > rejects invalid date ranges with 400  933ms
+   ✓ Event Search and Filtering API (GET /api/events/search) > rejects invalid price ranges with 400  890ms
+ ✓ tests/events.test.ts (12 tests) 11508ms
+   ✓ Events Management API (/api/events) > Authentication & Authorization > rejects unauthenticated access to all event endpoints  1208ms
+   ✓ Events Management API (/api/events) > Authentication & Authorization > rejects normal users trying to create, update, or delete events  1098ms
+   ✓ Events Management API (/api/events) > POST /api/events > allows an admin to create a new event  993ms
+   ✓ Events Management API (/api/events) > POST /api/events > rejects duplicate event codes on creation  981ms
+   ✓ Events Management API (/api/events) > POST /api/events > rejects invalid event input (missing fields, bad date, negative or fractional price/seats)  1088ms
+   ✓ Events Management API (/api/events) > GET /api/events > returns all upcoming events to logged-in users and excludes past events  930ms
+   ✓ Events Management API (/api/events) > PUT /api/events/:id > allows an admin to update an event including keeping its own event code  870ms
+   ✓ Events Management API (/api/events) > PUT /api/events/:id > rejects updating an event to another existing event code  885ms
+   ✓ Events Management API (/api/events) > PUT /api/events/:id > returns 404 when updating a non-existent event and 400 for invalid id or input  922ms
+   ✓ Events Management API (/api/events) > DELETE /api/events/:id > allows an admin to delete an event with no bookings  889ms
+   ✓ Events Management API (/api/events) > DELETE /api/events/:id > rejects deleting an event that has existing booking records  859ms
+   ✓ Events Management API (/api/events) > DELETE /api/events/:id > returns 404 when deleting a non-existent event and 400 for invalid id  780ms
+ ✓ tests/bookingsHistoryCancel.test.ts (11 tests) 15264ms
+   ✓ Booking History and Cancellation APIs > Authentication > rejects unauthenticated requests to /api/bookings/me and /api/bookings/:id/cancel  1703ms
+   ✓ Booking History and Cancellation APIs > GET /api/bookings/me > returns an empty list when the user has no bookings  1450ms
+   ✓ Booking History and Cancellation APIs > GET /api/bookings/me > returns personal bookings with event details and excludes other users bookings  1534ms
+   ✓ Booking History and Cancellation APIs > GET /api/bookings/me > preserves original total_price after the event ticket_price changes  1408ms
+   ✓ Booking History and Cancellation APIs > GET /api/bookings/me > returns both confirmed and cancelled bookings for the user  1326ms
+   ✓ Booking History and Cancellation APIs > POST /api/bookings/:id/cancel > cancels the user booking and restores booked seats to the event  1312ms
+   ✓ Booking History and Cancellation APIs > POST /api/bookings/:id/cancel > prevents cancelling another user booking without changing status or seats  1301ms
+   ✓ Booking History and Cancellation APIs > POST /api/bookings/:id/cancel > prevents cancelling a booking after the event has started without changing status or seats  1251ms
+   ✓ Booking History and Cancellation APIs > POST /api/bookings/:id/cancel > prevents cancelling the same booking twice and does not double-restore seats  1156ms
+   ✓ Booking History and Cancellation APIs > POST /api/bookings/:id/cancel > returns 404 when booking is not found and 400 for invalid booking ID  1279ms
+   ✓ Booking History and Cancellation APIs > POST /api/bookings/:id/cancel > prevents double seat restoration under concurrent cancellation requests  1540ms
+ ✓ tests/bookings.test.ts (12 tests) 16821ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/book > rejects unauthenticated booking requests with 401  1702ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/book > books tickets, calculates total price in paise, reduces seats, and saves confirmed booking  1524ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/book > rejects booking more tickets than available without changing seats or creating a booking  1452ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/book > rejects booking a sold-out event without changing seats or creating a booking  1427ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/book > rejects booking a past event without changing seats or creating a booking  1343ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/book > rejects invalid ticket quantities (zero, negative, decimal, non-number) without modifying seats  1353ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/book > returns 404 when booking a non-existent event and 400 for invalid event ID  1285ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/book > prevents overbooking under concurrent booking requests  1281ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/add-seats > rejects unauthenticated requests and normal users trying to add seats  1175ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/add-seats > allows an admin to add seats to an event  1298ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/add-seats > rejects invalid seat quantities (zero, negative, decimal, non-number)  1557ms
+   ✓ Ticket Booking and Seat Management APIs > POST /api/events/:id/add-seats > returns 404 when adding seats to a non-existent event and 400 for invalid event ID  1418ms
+
+ Test Files  11 passed (11)
+      Tests  88 passed (88)
+   Start at  23:34:57
+   Duration  19.72s (transform 994ms, setup 0ms, collect 10.96s, tests 65.03s, environment 11ms, prepare 4.29s)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   88.35 |    85.63 |   97.89 |   88.35 |                   
+ src               |   80.45 |    85.71 |   66.66 |   80.45 |                   
+  app.ts           |     100 |     92.3 |     100 |     100 | 57                
+  server.ts        |       0 |        0 |       0 |       0 | 1-17              
+ src/config        |     100 |      100 |     100 |     100 |                   
+  env.ts           |     100 |      100 |     100 |     100 |                   
+ src/db            |      60 |    73.33 |   66.66 |      60 |                   
+  database.ts      |   86.66 |       50 |     100 |   86.66 | 50-51             
+  seedAdmin.ts     |     100 |    83.33 |     100 |     100 | 28-30             
+  seedAdminCli.ts  |       0 |        0 |       0 |       0 | 1-32              
+ src/errors        |     100 |      100 |     100 |     100 |                   
+  AppError.ts      |     100 |      100 |     100 |     100 |                   
+ src/middleware    |   82.55 |    77.77 |     100 |   82.55 |                   
+  ...Middleware.ts |      80 |       75 |     100 |      80 | ...49,54-56,79-81 
+  errorHandler.ts  |   90.47 |    85.71 |     100 |   90.47 | 28-29             
+ src/modules/auth  |   93.04 |    85.93 |     100 |   93.04 |                   
+  ...controller.ts |     100 |       80 |     100 |     100 | 16,29             
+  ...repository.ts |    92.3 |    83.33 |     100 |    92.3 | 41-42             
+  auth.routes.ts   |     100 |      100 |     100 |     100 |                   
+  auth.service.ts  |   88.88 |    85.29 |     100 |   88.88 | ...63,85-89,94-95 
+  ...validation.ts |     100 |     92.3 |     100 |     100 | 31                
+ ...dules/bookings |   92.92 |    85.71 |     100 |   92.92 |                   
+  ...controller.ts |   93.84 |    71.42 |     100 |   93.84 | 8-9,60-61         
+  ...repository.ts |   90.32 |    85.36 |     100 |   90.32 | ...74-275,288-289 
+  ...ngs.routes.ts |     100 |      100 |     100 |     100 |                   
+  ...gs.service.ts |   95.18 |    92.59 |     100 |   95.18 | 32-33,65-66       
+ ...modules/events |   90.15 |    86.46 |     100 |   90.15 |                   
+  ...controller.ts |   95.34 |    78.57 |     100 |   95.34 | 15-16             
+  ...repository.ts |    94.9 |     92.1 |     100 |    94.9 | ...87-190,194-195 
+  events.routes.ts |     100 |      100 |     100 |     100 |                   
+  ...ts.service.ts |   85.34 |       85 |     100 |   85.34 | ...67-268,270-277 
+ src/utils         |      80 |       75 |     100 |      80 |                   
+  sqliteErrors.ts  |   66.66 |       50 |     100 |   66.66 | 6-7               
+  validation.ts    |   85.71 |    83.33 |     100 |   85.71 | 19-20             
+-------------------|---------|----------|---------|---------|-------------------

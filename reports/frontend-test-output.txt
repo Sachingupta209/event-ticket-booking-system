@@ -1,0 +1,82 @@
+﻿
+> event-booking-frontend@1.0.0 test:coverage
+> vitest run --coverage
+
+
+ RUN  v3.2.7 D:/tict project/frontend
+      Coverage enabled with v8
+
+ ✓ src/apiClient.test.ts (2 tests) 38ms
+ ✓ src/App.test.tsx (1 test) 350ms
+   ✓ App > renders EventHub sign-in screen by default when unauthenticated  345ms
+ ✓ src/bookings.test.tsx (6 tests) 1448ms
+   ✓ EventHub My Bookings Page > shows a loading state and renders confirmed and cancelled booking details  311ms
+   ✓ EventHub My Bookings Page > asks for confirmation, prevents duplicate cancel requests, and refreshes booking history  431ms
+ ✓ src/dashboard.test.tsx (8 tests) 3934ms
+   ✓ EventHub Dashboard & Ticket Booking > shows a loading state while fetching and renders event cards with all details  396ms
+   ✓ EventHub Dashboard & Ticket Booking > searches and filters events by name, venue, category, date range, and price range, and clears filters  1775ms
+   ✓ EventHub Dashboard & Ticket Booking > calculates total price, submits booking, prevents duplicate clicks, and refreshes available seats  495ms
+   ✓ EventHub Dashboard & Ticket Booking > rejects invalid ticket quantities in the booking modal without calling API  546ms
+ ✓ src/auth.test.tsx (11 tests) 5074ms
+   ✓ EventHub Authentication & Protected Routes > Protected Routes & Admin Authorization > redirects unauthenticated users from protected routes to /login  343ms
+   ✓ EventHub Authentication & Protected Routes > Login Flow > logs in with valid credentials, stores token/user, and navigates to dashboard  740ms
+   ✓ EventHub Authentication & Protected Routes > Login Flow > shows client-side validation error for invalid login input without calling API  363ms
+   ✓ EventHub Authentication & Protected Routes > Login Flow > displays API error message when login fails  694ms
+   ✓ EventHub Authentication & Protected Routes > Registration Flow > registers a new user and redirects to /login  882ms
+   ✓ EventHub Authentication & Protected Routes > Registration Flow > shows validation errors for invalid registration input without calling API  595ms
+   ✓ EventHub Authentication & Protected Routes > Registration Flow > displays API error message when registration fails with duplicate email  861ms
+ ✓ src/admin.test.tsx (10 tests) 7921ms
+   ✓ EventHub Admin Dashboard > prevents normal users from accessing the admin dashboard  450ms
+   ✓ EventHub Admin Dashboard > creates a new event converting rupee price to paise and local datetime to UTC  1097ms
+   ✓ EventHub Admin Dashboard > rejects invalid event form input without calling the API  1355ms
+   ✓ EventHub Admin Dashboard > displays duplicate event code API error when creation fails  1429ms
+   ✓ EventHub Admin Dashboard > edits an existing event with rupee/paise conversion and refreshes the list  943ms
+   ✓ EventHub Admin Dashboard > adds seats to an event with validation and refreshes seat count  556ms
+   ✓ EventHub Admin Dashboard > omits seats_available when editing only metadata so concurrent customer bookings are not overwritten  785ms
+   ✓ EventHub Admin Dashboard > sends expected_seats_available on intentional seat edits, handles conflict errors, and lets admin refresh and retry  792ms
+
+ Test Files  6 passed (6)
+      Tests  38 passed (38)
+   Start at  23:35:13
+   Duration  16.74s (transform 798ms, setup 4.13s, collect 8.29s, tests 18.76s, environment 26.15s, prepare 4.66s)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |    93.5 |    80.48 |   90.32 |    93.5 |                   
+ src               |     100 |      100 |     100 |     100 |                   
+  App.tsx          |     100 |      100 |     100 |     100 |                   
+ src/api           |    97.4 |    84.61 |     100 |    97.4 |                   
+  authApi.ts       |     100 |      100 |     100 |     100 |                   
+  bookingsApi.ts   |     100 |      100 |     100 |     100 |                   
+  client.ts        |    92.3 |    80.76 |     100 |    92.3 | 75-76,86,89-90    
+  eventsApi.ts     |     100 |    88.88 |     100 |     100 | 52                
+ src/components    |   94.06 |    81.54 |   89.47 |   94.06 |                   
+  ...eatsModal.tsx |   95.23 |     87.5 |     100 |   95.23 | 46-50             
+  ...EventForm.tsx |   95.32 |    78.33 |     100 |   95.32 | ...17-119,150-152 
+  ...ventTable.tsx |     100 |    83.33 |     100 |     100 | 88                
+  AuthLayout.tsx   |     100 |      100 |     100 |     100 |                   
+  BookingCard.tsx  |     100 |    81.81 |     100 |     100 | 54-60             
+  BookingModal.tsx |    98.6 |    90.32 |     100 |    98.6 | 61-62             
+  ...kingModal.tsx |   97.77 |    77.77 |     100 |   97.77 | 43-44             
+  ...ventModal.tsx |   97.36 |    84.61 |     100 |   97.36 | 40-41             
+  EventCard.tsx    |   98.98 |    78.57 |     100 |   98.98 | 28                
+  EventFilters.tsx |   92.52 |    73.68 |     100 |   92.52 | ...,66-68,224-229 
+  Layout.tsx       |     100 |      100 |     100 |     100 |                   
+  ModalDialog.tsx  |   91.42 |       90 |      50 |   91.42 | 42-44             
+  Navbar.tsx       |   65.25 |    69.23 |   42.85 |   65.25 | 69,92-136         
+  ...wordInput.tsx |     100 |    72.72 |   66.66 |     100 | 41,56-59          
+  ...ctedRoute.tsx |     100 |      100 |     100 |     100 |                   
+ src/context       |   80.83 |    83.87 |     100 |   80.83 |                   
+  AuthContext.tsx  |   80.83 |    83.87 |     100 |   80.83 | ...87,107,160-161 
+ src/pages         |   95.66 |    80.53 |   80.64 |   95.66 |                   
+  AdminPage.tsx    |   88.75 |    71.05 |   66.66 |   88.75 | ...23-125,150-155 
+  BookingsPage.tsx |   98.23 |    85.71 |      75 |   98.23 | 32-33             
+  ...boardPage.tsx |    98.5 |    85.29 |   83.33 |    98.5 | 42-43             
+  LoginPage.tsx    |   98.29 |    85.18 |     100 |   98.29 | 52-53             
+  RegisterPage.tsx |   97.05 |    77.27 |     100 |   97.05 | 20-21,47-48       
+ src/utils         |   82.19 |    66.66 |     100 |   82.19 |                   
+  ...Validation.ts |    82.6 |    76.47 |     100 |    82.6 | ...23,33-34,48-49 
+  formatters.ts    |      82 |    59.09 |     100 |      82 | ...20-121,124-125 
+-------------------|---------|----------|---------|---------|-------------------
